@@ -1,0 +1,53 @@
+name: Run GCN demo
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'gcn_demo.py'
+      - 'requirements.txt'
+      - '.github/workflows/run-gcn-demo.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install CJK fonts for Chinese figures
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+          FONT=$(find /usr/share/fonts -iname 'NotoSansCJK*' | head -n 1)
+          echo "Using font: $FONT"
+          cp "$FONT" 'C:\Windows\Fonts\msyh.ttc'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Run gcn_demo.py
+        run: python gcn_demo.py
+
+      - name: Show key results
+        run: cat results.json
+
+      - name: Upload outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: gcn-results
+          path: |
+            results.json
+            figures/*.png
+          if-no-files-found: error
